@@ -1,14 +1,15 @@
 {
   "name": "ai-dairinin-kaigi",
   "productName": "MeetForMe",
-  "version": "0.39.20",
+  "version": "0.40.0",
   "description": "集まらなくても決まる、AI代理会議",
   "main": "main.js",
   "private": true,
   "scripts": {
     "start": "electron .",
     "test": "node test/engine.test.js && node test/server.test.js",
-    "dist": "electron-builder --win nsis --x64 --publish never"
+    "dist": "electron-builder --win nsis --x64 --publish never",
+    "release": "electron-builder --win nsis --x64 --publish always"
   },
   "devDependencies": {
     "electron": "^45.3.3",
@@ -50,6 +51,16 @@
       "uninstallDisplayName": "MeetForMe",
       "artifactName": "meetforme-setup-${version}.${ext}"
     },
-    "publish": null
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "TAK0-wasa",
+        "repo": "ShipLab-Hackathon-2026",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
   }
 }

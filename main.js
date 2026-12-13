@@ -1,6 +1,6 @@
 // MeetForMe — Electron メインプロセス
 // 役割: ウィンドウ表示 / 設定と個室データのローカル保存 / Claude API と共有ストア(Supabase)への通信
-const { app, BrowserWindow, ipcMain, net, safeStorage, session, shell } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, net, safeStorage, session, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -493,6 +493,36 @@ ipcMain.handle('store:peek', async (_e, room) => {
 ipcMain.handle('store:put', (_e, kind, id, data) => storePut(kind, id, data));
 ipcMain.handle('store:del', (_e, kind, id) => storeDel(kind, id));
 
+// 自動アップデート: インストール版だけ、起動時にGitHub Releasesの新しい版を確かめ、裏でダウンロードする。
+// 終わったら「再起動して更新」を聞く（あとで、を選んでもアプリを閉じるときに更新される）。失敗しても本体の動作には影響しない
+function setupAutoUpdate() {
+  if (!app.isPackaged || profile) return;
+  try {
+    const { autoUpdater } = require('electron-updater');
+    autoUpdater.autoDownload = true;
+    autoUpdater.autoInstallOnAppQuit = true;
+    autoUpdater.on('error', () => {});
+    autoUpdater.on('update-downloaded', (info) => {
+      const win = BrowserWindow.getAllWindows()[0];
+      dialog
+        .showMessageBox(win || undefined, {
+          type: 'info',
+          buttons: ['再起動して更新', 'あとで'],
+          defaultId: 0,
+          cancelId: 1,
+          title: 'MeetForMe の更新',
+          message: `新しい版（v${info.version}）の準備ができました。`,
+          detail: '再起動すると更新されます。「あとで」を選んでも、アプリを閉じるときに更新されます。',
+        })
+        .then((r) => {
+          if (r.response === 0) autoUpdater.quitAndInstall();
+        })
+        .catch(() => {});
+    });
+    autoUpdater.checkForUpdates().catch(() => {});
+  } catch (e) {}
+}
+
 function createWindow() {
   const win = new BrowserWindow({
     width: 1180,
@@ -518,6 +548,7 @@ function createWindow() {
 app.setAppUserModelId('jp.developershub.ai-dairinin-kaigi'); // Windowsで通知を出すために必要
 app.whenReady().then(() => {
   createWindow();
+  setupAutoUpdate();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
